@@ -107,10 +107,15 @@ function processStarsPage() {
   // 监听页面变化，处理动态加载的内容
   var observer = new MutationObserver(function() {
     console.log('页面内容变化，重新检查仓库项');
-    addTagInputs();
+    // 延迟一下，确保新内容已经完全加载
+    setTimeout(function() {
+      addTagInputs();
+    }, 500);
   });
   
-  observer.observe(repoListContainer, {
+  // 监听整个application-main元素，确保分页后也能检测到变化
+  var mainElement = document.querySelector('.application-main');
+  observer.observe(mainElement || repoListContainer, {
     childList: true,
     subtree: true
   });
@@ -122,6 +127,59 @@ function processStarsPage() {
   // 加载已保存的标签
   console.log('开始加载已保存的标签');
   loadTags();
+  
+  // 监听分页事件，确保点击下一页后也能重新添加标签输入框
+  listenForPagination();
+}
+
+// 监听分页事件
+function listenForPagination() {
+  console.log('开始监听分页事件');
+  
+  // 监听整个document的点击事件，处理分页按钮点击
+  document.addEventListener('click', function(e) {
+    // 检查点击的是否是分页按钮
+    var paginationButton = e.target.closest('.paginate-container a, .BtnGroup a, [rel="next"], [rel="prev"]');
+    if (paginationButton) {
+      console.log('检测到分页按钮点击');
+      // 延迟一下，确保新内容已经完全加载
+      setTimeout(function() {
+        console.log('分页加载完成，重新添加标签输入框');
+        addTagInputs();
+      }, 1000);
+    }
+  });
+  
+  // 监听pushState和replaceState事件，处理AJAX分页
+  var originalPushState = history.pushState;
+  var originalReplaceState = history.replaceState;
+  
+  history.pushState = function() {
+    originalPushState.apply(history, arguments);
+    console.log('检测到pushState事件（AJAX分页）');
+    setTimeout(function() {
+      console.log('AJAX分页加载完成，重新添加标签输入框');
+      addTagInputs();
+    }, 1000);
+  };
+  
+  history.replaceState = function() {
+    originalReplaceState.apply(history, arguments);
+    console.log('检测到replaceState事件（AJAX分页）');
+    setTimeout(function() {
+      console.log('AJAX分页加载完成，重新添加标签输入框');
+      addTagInputs();
+    }, 1000);
+  };
+  
+  // 监听popstate事件，处理浏览器前进后退
+  window.addEventListener('popstate', function() {
+    console.log('检测到popstate事件（浏览器前进后退）');
+    setTimeout(function() {
+      console.log('页面状态变化，重新添加标签输入框');
+      addTagInputs();
+    }, 1000);
+  });
 }
 
 // 查找仓库列表容器
